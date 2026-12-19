@@ -113,7 +113,13 @@ fun VoltApp(act: MainActivity) {
         AppItem("level", "Уровень", "проверить, ровно ли"),
         AppItem("light", "Люксметр", "сколько света вокруг"),
         AppItem("morse", "Морзе-фонарик", "передать текст светом"),
-        AppItem("tone", "Генератор звука", "от 50 до 16 000 Гц"),
+        AppItem("scope", "Осциллограф", "форма звуковой волны"),
+        AppItem("spectrum", "Спектр звука", "из каких частот звук"),
+        AppItem("noise", "Шумомер", "громкость в дБ"),
+        AppItem("siggen", "Генератор сигналов", "синус, квадрат, пила, свип"),
+        AppItem("morserx", "Морзе-приём", "расшифровка на слух"),
+        AppItem("emf", "ЭМ-поле", "искать провода и магниты"),
+        AppItem("ref", "Справочник", "резисторы, Ом, антенна"),
         AppItem("snake", "Змейка", "мини-игра"),
         AppItem("info", "Об устройстве", "что есть в этом телефоне"),
     )
@@ -129,7 +135,13 @@ fun VoltApp(act: MainActivity) {
         "level" -> LevelScreen(back)
         "light" -> LightScreen(back)
         "morse" -> MorseScreen(back)
-        "tone" -> ToneScreen(back)
+        "scope" -> ScopeScreen(back)
+        "spectrum" -> SpectrumScreen(back)
+        "noise" -> NoiseScreen(back)
+        "siggen" -> SigGenScreen(back)
+        "morserx" -> MorseRxScreen(back)
+        "emf" -> EmfScreen(back)
+        "ref" -> RefScreen(back)
         "snake" -> SnakeScreen(back)
         "info" -> InfoScreen(back)
         else -> Menu(apps) { screen = it }

@@ -24,6 +24,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
@@ -116,6 +117,8 @@ fun NfcScreen(act: MainActivity, back: () -> Unit) {
         onDispose { act.stopNfc(); act.pendingWrite = null }
     }
     var text by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    val saved = remember { mutableStateListOf<SavedTag>().apply { addAll(TagStore.load(act)) } }
     Page("NFC", back) {
         if (adapter == null) { Lcd { T("В этом телефоне нет NFC.") }; return@Page }
         if (!adapter.isEnabled) {
@@ -140,6 +143,39 @@ fun NfcScreen(act: MainActivity, back: () -> Unit) {
             if (act.nfcStatus.value.isNotEmpty()) T(act.nfcStatus.value, 14, true, Coral)
         }
         Gap()
+        if (info != null) {
+            Lcd {
+                T("Сохранить в «Мои метки»", 16, true)
+                OutlinedTextField(
+                    value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    placeholder = { T("имя, например «брелок»", 13, color = Ink.copy(alpha = 0.5f)) },
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Ink, unfocusedTextColor = Ink)
+                )
+                Btn("Сохранить метку", enabled = name.isNotBlank()) {
+                    saved.add(0, SavedTag(name.trim(), info.uid, info.techs.joinToString(", "), info.records.joinToString(" | ")))
+                    TagStore.save(act, saved)
+                    act.nfcStatus.value = "Сохранено: ${name.trim()}"
+                    name = ""
+                }
+            }
+            Gap()
+        }
+        Lcd {
+            T("Мои метки (${saved.size})", 16, true)
+            if (saved.isEmpty()) T("Пока пусто. Приложи метку и сохрани её.", 13)
+            saved.forEachIndexed { idx, t ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                        T(t.name, 15, true)
+                        T("UID: ${t.uid}", 12)
+                        T(t.type, 12)
+                        if (t.records.isNotBlank()) T(t.records, 12)
+                    }
+                    Btn("Удалить") { saved.removeAt(idx); TagStore.save(act, saved) }
+                }
+            }
+        }
+        Gap()
         Lcd {
             T("Записать текст на свою метку", 16, true)
             OutlinedTextField(
@@ -153,7 +189,23 @@ fun NfcScreen(act: MainActivity, back: () -> Unit) {
             }
         }
         Gap()
-        T("Работаем только со своими метками и картами.", 13, color = Pale)
+        T("«Мои метки» — это библиотека прочитанного (номер и запись). Телефон не превращается в карту и не открывает двери.", 13, color = Pale)
+    }
+}
+
+data class SavedTag(val name: String, val uid: String, val type: String, val records: String)
+
+object TagStore {
+    private const val KEY = "saved_tags"
+    fun load(ctx: android.content.Context): List<SavedTag> = try {
+        val arr = org.json.JSONArray(ctx.getSharedPreferences("volt8", android.content.Context.MODE_PRIVATE).getString(KEY, "[]"))
+        (0 until arr.length()).map { val o = arr.getJSONObject(it); SavedTag(o.optString("name"), o.optString("uid"), o.optString("type"), o.optString("records")) }
+    } catch (_: Exception) { emptyList() }
+
+    fun save(ctx: android.content.Context, list: List<SavedTag>) {
+        val arr = org.json.JSONArray()
+        list.forEach { arr.put(org.json.JSONObject().put("name", it.name).put("uid", it.uid).put("type", it.type).put("records", it.records)) }
+        ctx.getSharedPreferences("volt8", android.content.Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
     }
 }
 
@@ -297,6 +349,30 @@ fun WifiList() {
     }
     if (msg.isNotEmpty()) T(msg, 14, color = Color.White)
     if (list.isEmpty()) T("Сетей не видно. Проверь, что включены Wi-Fi и геолокация.", 13, color = Pale)
+    // --- Анализатор каналов 2,4 ГГц ---
+    val ch24 = list.filter { it.frequency in 2400..2500 }.groupBy { channel(it.frequency) }
+    if (ch24.isNotEmpty()) {
+        Gap(8)
+        Lcd {
+            T("Загрузка каналов 2,4 ГГц", 15, true)
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().aspectRatio(2.4f)) {
+                val chans = 13
+                val bw = size.width / chans
+                val maxN = (ch24.values.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
+                for (c in 1..chans) {
+                    val cnt = ch24[c]?.size ?: 0
+                    if (cnt > 0) {
+                        val h = size.height * 0.8f * cnt / maxN
+                        drawRect(if (cnt >= maxN) Coral else Ink, Offset((c - 1) * bw + 2, size.height - h - 14), androidx.compose.ui.geometry.Size(bw - 4, h))
+                    }
+                }
+            }
+            val free = (1..11).filter { (ch24[it]?.size ?: 0) == 0 }
+            val best = listOf(1, 6, 11).minByOrNull { ch24[it]?.size ?: 0 } ?: 1
+            T("Свободнее всего канал $best. Советуют 1, 6 или 11.", 13)
+            if (free.isNotEmpty()) T("Пустые каналы: ${free.joinToString(", ")}", 12)
+        }
+    }
     Gap(8)
     list.forEach { r ->
         @Suppress("DEPRECATION") val name = r.SSID

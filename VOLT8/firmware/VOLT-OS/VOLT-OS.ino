@@ -21,7 +21,7 @@
 
 const char* AP_SSID = "VOLT-OS";
 const char* AP_PASS = "volt8pass";   // пароль Wi-Fi модуля (можешь поменять, минимум 8 символов)
-const char* OS_VER  = "VOLT-OS 0.3";
+const char* OS_VER  = "VOLT-OS 0.3.1";
 
 WebServer server(80);
 IRsend* ir = nullptr;
@@ -329,6 +329,7 @@ void cors() { server.sendHeader("Access-Control-Allow-Origin", "*"); }
 
 void setup() {
   auto cfg = M5.config();
+  cfg.fallback_board = m5::board_t::board_M5StickCPlus2;   // если плата не определилась — считаем, что это Plus2
   M5.begin(cfg);
   Serial.begin(115200);
 
@@ -336,7 +337,7 @@ void setup() {
     case m5::board_t::board_M5StickCPlus2: boardName = "M5StickC Plus2"; ledPin = 19; ledActiveLow = false; ir = new IRsend(19); break;
     case m5::board_t::board_M5StickCPlus:  boardName = "M5StickC Plus";  ledPin = 10; ledActiveLow = true;  ir = new IRsend(9);  break;
     case m5::board_t::board_M5StickC:      boardName = "M5StickC";       ledPin = 10; ledActiveLow = true;  ir = new IRsend(9);  break;
-    default: boardName = "ESP32"; break;
+    default: boardName = "M5StickC Plus2 (?)"; ledPin = 19; ledActiveLow = false; ir = new IRsend(19); break;
   }
   if (ir) ir->begin();
   setLed(false);
