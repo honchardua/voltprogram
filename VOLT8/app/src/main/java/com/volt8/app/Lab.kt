@@ -170,7 +170,7 @@ fun SpectrumScreen(back: () -> Unit) {
         Lcd {
             Canvas(Modifier.fillMaxWidth().aspectRatio(1.5f)) {
                 val bw = size.width / bins
-                val mx = max(0.5f, mags.max())
+                val mx = max(0.5f, mags.maxOrNull() ?: 0.5f)
                 for (i in 0 until bins) {
                     val h = (mags[i] / mx) * size.height
                     drawRect(if (i == peak) Coral else Ink, Offset(i * bw, size.height - h), androidx.compose.ui.geometry.Size(bw - 1, h))
