@@ -13,10 +13,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Разложить файлы по папкам
+        run: |
+          mkdir -p app/src/main/java/com/volt8/app app/src/main/res/values app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26
+          mv "build.gradle (1).kts" app/build.gradle.kts
+          mv Games.kt Helper.kt Lab.kt MainActivity.kt Module.kt Radio.kt RadioNet.kt Sensors.kt app/src/main/java/com/volt8/app/
+          mv AndroidManifest.xml app/src/main/
+          mv colors.xml themes.xml app/src/main/res/values/
+          mv ic_fg.xml app/src/main/res/drawable/
+          mv ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/
       - name: Сборка
         run: |
           gradle wrapper --gradle-version 8.7
-          chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
