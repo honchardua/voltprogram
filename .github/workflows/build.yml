@@ -1,3 +1,4 @@
+
 name: Собрать APK
 
 on:
@@ -13,12 +14,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Сборка
+      - name: Получить gradle-wrapper.jar
         run: |
+          mkdir -p gradle/wrapper
+          curl -sL -o gradle/wrapper/gradle-wrapper.jar https://raw.githubusercontent.com/gradle/gradle/v8.7.0/gradle/wrapper/gradle-wrapper.jar
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+      - name: Сборка
+        run: ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: VOLT-8-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-          
